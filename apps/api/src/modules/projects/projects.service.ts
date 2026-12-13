@@ -2,6 +2,7 @@ import { prisma } from '../../db/client.js';
 import type { ProjectRole } from '../../generated/prisma/enums.js';
 import { logActivity } from '../../lib/activity.js';
 import { conflict, notFound } from '../../lib/errors.js';
+import { publish } from '../../lib/events.js';
 import type { CreateProjectInput, UpdateProjectInput } from './projects.schemas.js';
 
 export const DEFAULT_COLUMNS = [
@@ -92,28 +93,37 @@ export async function getProject(projectId: string, myRole: ProjectRole) {
 }
 
 export async function updateProject(projectId: string, actorId: string, input: UpdateProjectInput) {
-  return prisma.$transaction(async (tx) => {
-    const project = await tx.project.update({
-      where: { id: projectId },
-      data: {
-        name: input.name,
-        description: input.description,
-        ...(input.archived !== undefined ? { archivedAt: input.archived ? new Date() : null } : {}),
-      },
-      select: projectSelect,
+  return prisma
+    .$transaction(async (tx) => {
+      const project = await tx.project.update({
+        where: { id: projectId },
+        data: {
+          name: input.name,
+          description: input.description,
+          ...(input.archived !== undefined
+            ? { archivedAt: input.archived ? new Date() : null }
+            : {}),
+        },
+        select: projectSelect,
+      });
+      await logActivity(tx, {
+        projectId,
+        actorId,
+        action: 'project.updated',
+        payload: { changes: Object.keys(input) },
+      });
+      return toProjectDto(project, 'OWNER');
+    })
+    .then((dto) => {
+      const { myRole: _role, ...data } = dto;
+      publish({ room: { projectId }, event: 'project:updated', data, actorId });
+      return dto;
     });
-    await logActivity(tx, {
-      projectId,
-      actorId,
-      action: 'project.updated',
-      payload: { changes: Object.keys(input) },
-    });
-    return toProjectDto(project, 'OWNER');
-  });
 }
 
-export async function deleteProject(projectId: string) {
+export async function deleteProject(projectId: string, actorId: string) {
   await prisma.project.delete({ where: { id: projectId } });
+  publish({ room: { projectId }, event: 'project:deleted', data: { projectId }, actorId });
 }
 
 export async function listMembers(projectId: string) {
@@ -171,6 +181,18 @@ export async function changeMemberRole(
       payload: { userId, from: target.role, to: role },
     });
   });
+  publish({
+    room: { projectId },
+    event: 'member:role_changed',
+    data: { projectId, userId, role },
+    actorId,
+  });
+  publish({
+    room: { userId },
+    event: 'member:role_changed',
+    data: { projectId, userId, role },
+    actorId,
+  });
 }
 
 /** Removes a member (by an owner, or the member leaving). Their tasks get unassigned. */
@@ -184,4 +206,6 @@ export async function removeMember(projectId: string, actorId: string, userId: s
     });
     await logActivity(tx, { projectId, actorId, action: 'member.removed', payload: { userId } });
   });
+  publish({ room: { projectId }, event: 'member:removed', data: { projectId, userId }, actorId });
+  publish({ room: { userId }, event: 'member:removed', data: { projectId, userId }, actorId });
 }
