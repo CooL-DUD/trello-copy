@@ -78,7 +78,7 @@ sequenceDiagram
   participant B as Bob (SPA)
   A->>A: move card locally (optimistic)
   A->>API: POST /projects/:id/tasks/:taskId/move {columnId, position, version}
-  API->>DB: BEGIN; SELECT … FOR UPDATE columns; check version; shift positions; log activity; COMMIT
+  API->>DB: BEGIN, lock columns (FOR UPDATE), check version, shift positions, log activity, COMMIT
   API-->>A: 200 task (version+1)
   API->>RT: event task:moved
   RT-->>B: task:moved {task, fromColumnId}
@@ -129,17 +129,83 @@ erDiagram
   TASK |o--o{ ACTIVITY_LOG : about
   USER ||--o{ ACTIVITY_LOG : actor
 
-  USER { uuid id PK; varchar email UK; varchar name; text password_hash }
-  REFRESH_TOKEN { uuid id PK; uuid user_id FK; char64 token_hash UK; uuid family_id; timestamptz expires_at; timestamptz revoked_at }
-  PROJECT { uuid id PK; varchar name; varchar description; timestamptz archived_at }
-  PROJECT_MEMBER { uuid project_id PK; uuid user_id PK; enum role }
-  INVITATION { uuid id PK; uuid project_id FK; uuid invitee_id FK; uuid inviter_id FK; enum role; enum status }
-  COLUMN { uuid id PK; uuid project_id FK; varchar title; int position; bool is_done }
-  TASK { uuid id PK; uuid project_id FK; uuid column_id FK; varchar title; varchar description; uuid assignee_id FK; timestamptz due_date; enum priority; int position; int version; timestamptz completed_at }
-  LABEL { uuid id PK; uuid project_id FK; varchar name; varchar color }
-  TASK_LABEL { uuid task_id PK; uuid label_id PK }
-  COMMENT { uuid id PK; uuid task_id FK; uuid author_id FK; varchar body }
-  ACTIVITY_LOG { uuid id PK; uuid project_id FK; uuid task_id FK; uuid actor_id FK; varchar action; jsonb payload }
+  USER {
+    uuid id PK
+    varchar email UK
+    varchar name
+    text password_hash
+  }
+  REFRESH_TOKEN {
+    uuid id PK
+    uuid user_id FK
+    char64 token_hash UK
+    uuid family_id
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  PROJECT {
+    uuid id PK
+    varchar name
+    varchar description
+    timestamptz archived_at
+  }
+  PROJECT_MEMBER {
+    uuid project_id PK
+    uuid user_id PK
+    enum role
+  }
+  INVITATION {
+    uuid id PK
+    uuid project_id FK
+    uuid invitee_id FK
+    uuid inviter_id FK
+    enum role
+    enum status
+  }
+  COLUMN {
+    uuid id PK
+    uuid project_id FK
+    varchar title
+    int position
+    bool is_done
+  }
+  TASK {
+    uuid id PK
+    uuid project_id FK
+    uuid column_id FK
+    varchar title
+    varchar description
+    uuid assignee_id FK
+    timestamptz due_date
+    enum priority
+    int position
+    int version
+    timestamptz completed_at
+  }
+  LABEL {
+    uuid id PK
+    uuid project_id FK
+    varchar name
+    varchar color
+  }
+  TASK_LABEL {
+    uuid task_id PK
+    uuid label_id PK
+  }
+  COMMENT {
+    uuid id PK
+    uuid task_id FK
+    uuid author_id FK
+    varchar body
+  }
+  ACTIVITY_LOG {
+    uuid id PK
+    uuid project_id FK
+    uuid task_id FK
+    uuid actor_id FK
+    varchar action
+    jsonb payload
+  }
 ```
 
 Key constraints and indexes (see `apps/api/prisma/schema.prisma` and migrations):
