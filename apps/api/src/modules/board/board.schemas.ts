@@ -161,3 +161,27 @@ export const ActivitySchema = z
 export type CreateTaskInput = z.infer<typeof CreateTaskBody>;
 export type UpdateTaskInput = z.infer<typeof UpdateTaskBody>;
 export type MoveTaskInput = z.infer<typeof MoveTaskBody>;
+
+export const BoardQuery = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .openapi({ description: 'Text search in title and description' }),
+    assigneeId: z
+      .union([z.uuid(), z.literal('unassigned')])
+      .optional()
+      .openapi({ description: 'User id or "unassigned"' }),
+    labelId: z.uuid().optional(),
+    priority: PrioritySchema.optional(),
+    overdue: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => v === 'true')
+      .openapi({ description: 'Only overdue open tasks when "true"' }),
+  })
+  .openapi('BoardFilters');
+
+export type BoardFilters = z.infer<typeof BoardQuery>;

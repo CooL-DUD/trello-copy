@@ -7,6 +7,7 @@ import { authenticated, jsonContent, pickErrors, registry } from '../../openapi/
 import { ProjectIdParams } from '../projects/projects.schemas.js';
 import {
   ActivitySchema,
+  BoardQuery,
   BoardSchema,
   ColumnParams,
   ColumnSchema,
@@ -48,8 +49,8 @@ registry.registerPath({
   tags: ['Board'],
   security,
   summary: 'Board: ordered columns with task summaries and project labels (Viewer+)',
-  request: { params: ProjectIdParams },
-  responses: { 200: ok('Board', z.object({ board: BoardSchema })), ...pickErrors(401, 404) },
+  request: { params: ProjectIdParams, query: BoardQuery },
+  responses: { 200: ok('Board', z.object({ board: BoardSchema })), ...pickErrors(400, 401, 404) },
 });
 registry.registerPath({
   method: 'get',
@@ -212,8 +213,9 @@ export function createBoardRouter(): Router {
   const router = Router({ mergeParams: true });
   router.use(requireAuth);
 
-  router.get('/board', viewer, async (req, res) => {
-    res.json({ board: await boardService.getBoard(ctx(req).projectId) });
+  router.get('/board', viewer, validate({ query: BoardQuery }), async (req, res) => {
+    const filters = req.query as unknown as z.infer<typeof BoardQuery>;
+    res.json({ board: await boardService.getBoard(ctx(req).projectId, filters) });
   });
   router.get('/activity', viewer, async (req, res) => {
     res.json({ activity: await boardService.getActivity(ctx(req).projectId) });
