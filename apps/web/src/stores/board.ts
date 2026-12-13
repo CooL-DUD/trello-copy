@@ -6,6 +6,7 @@ import { projectsApi } from '@/api/projects';
 import type {
   BoardColumn,
   BoardFilters,
+  Comment,
   Label,
   Member,
   TaskDetail,
@@ -45,6 +46,8 @@ export const useBoardStore = defineStore('board', () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
   const lastSyncedAt = ref<string | null>(null);
+  /** Last comment change made by someone else (consumed by an open task modal). */
+  const remoteComment = ref<{ comment: Comment; deleted: boolean } | null>(null);
 
   const hasFilters = computed(() =>
     Object.values(filters.value).some((v) => v !== undefined && v !== '' && v !== false),
@@ -265,6 +268,7 @@ export const useBoardStore = defineStore('board', () => {
     loading,
     error,
     lastSyncedAt,
+    remoteComment,
     hasFilters,
     labelById,
     snapshot,
