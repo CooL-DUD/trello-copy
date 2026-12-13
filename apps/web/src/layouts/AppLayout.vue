@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useInvitationsStore } from '@/stores/invitations';
 
 const auth = useAuthStore();
+const invitations = useInvitationsStore();
 const router = useRouter();
 const menuOpen = ref(false);
 
+onMounted(() => {
+  invitations.load().catch(() => undefined);
+});
+
 async function logout() {
   await auth.logout();
+  invitations.reset();
   await router.push({ name: 'login' });
 }
 </script>
@@ -40,12 +47,26 @@ async function logout() {
       @click="menuOpen = false"
     >
       <RouterLink to="/projects" class="nav-link">Projects</RouterLink>
-      <slot name="nav" />
+      <RouterLink to="/profile" class="nav-link">Profile</RouterLink>
     </nav>
 
     <div class="topbar__right">
-      <slot name="right" />
-      <span class="topbar__user" :title="auth.user?.email">{{ auth.user?.name }}</span>
+      <slot name="status" />
+      <RouterLink
+        to="/invitations"
+        class="bell"
+        :aria-label="
+          invitations.count ? `Invitations, ${invitations.count} pending` : 'Invitations'
+        "
+      >
+        <span aria-hidden="true">🔔</span>
+        <span v-if="invitations.count" class="bell__badge" aria-hidden="true">{{
+          invitations.count
+        }}</span>
+      </RouterLink>
+      <RouterLink to="/profile" class="topbar__user" :title="auth.user?.email">{{
+        auth.user?.name
+      }}</RouterLink>
       <button type="button" class="btn btn--ghost" @click="logout">Sign out</button>
     </div>
   </header>
