@@ -10,6 +10,7 @@ import { logger } from './lib/logger.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createProjectsRouter } from './modules/projects/projects.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { getOpenApiDocument } from './openapi/document.js';
 
@@ -56,6 +57,7 @@ export function createApp(): express.Express {
   app.use('/api', healthRouter);
 
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/projects', createProjectsRouter());
 
   // API documentation.
   app.get('/api/docs/openapi.json', (_req, res) => {
