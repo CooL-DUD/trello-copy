@@ -126,6 +126,7 @@ jobs:
 
       - name: Migrate and seed database
         run: |
+          npm run generate -w @trello/api
           npm run db:deploy -w @trello/api
           npm run db:seed -w @trello/api
 
