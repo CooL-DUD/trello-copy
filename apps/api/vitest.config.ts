@@ -17,6 +17,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl ?? '',
       LOG_LEVEL: 'silent',
+      CORS_ORIGINS: 'http://localhost:5173',
     },
     coverage: {
       provider: 'v8',
