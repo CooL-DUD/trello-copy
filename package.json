@@ -1,0 +1,26 @@
+{
+  "name": "trello-copy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-time project management board (Trello clone)",
+  "license": "MIT",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w @trello/api",
+    "dev:web": "npm run dev -w @trello/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d db"
+  }
+}
