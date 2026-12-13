@@ -8,6 +8,7 @@ import type {
   Label,
   Priority,
   TaskDetail,
+  TaskSummary,
 } from './types';
 
 const p = (projectId: string) => `/projects/${projectId}`;
@@ -26,6 +27,12 @@ export const boardApi = {
     api.get<{ board: Board }>(`${p(projectId)}/board`, {
       ...filters,
       overdue: filters.overdue ? 'true' : undefined,
+    }),
+  columnTasks: (projectId: string, columnId: string, offset: number, filters: BoardFilters = {}) =>
+    api.get<{ tasks: TaskSummary[] }>(`${p(projectId)}/columns/${columnId}/tasks`, {
+      ...filters,
+      overdue: filters.overdue ? 'true' : undefined,
+      offset,
     }),
   activity: (projectId: string, taskId: string) =>
     api.get<{ activity: Activity[] }>(`${p(projectId)}/tasks/${taskId}/activity`),

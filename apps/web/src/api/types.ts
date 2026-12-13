@@ -84,6 +84,8 @@ export interface Column {
 }
 
 export interface BoardColumn extends Column {
+  /** Matching tasks in the column (the board returns only the first page). */
+  taskCount?: number;
   tasks: TaskSummary[];
 }
 

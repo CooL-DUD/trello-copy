@@ -214,6 +214,20 @@ export const useBoardStore = defineStore('board', () => {
     removeColumn(columnId);
   }
 
+  /** Loads the next page of a column that has more tasks than the board returned. */
+  async function loadMore(columnId: string) {
+    const column = columns.value.find((c) => c.id === columnId);
+    if (!column) return;
+    const { tasks } = await boardApi.columnTasks(
+      projectId.value!,
+      columnId,
+      column.tasks.length,
+      filters.value,
+    );
+    const known = new Set(column.tasks.map((t) => t.id));
+    column.tasks.push(...tasks.filter((t) => !known.has(t.id)));
+  }
+
   async function addLabel(name: string, color: string) {
     const { label } = await boardApi.createLabel(projectId.value!, name, color);
     if (!labels.value.some((l) => l.id === label.id)) labels.value.push(label);
@@ -285,6 +299,7 @@ export const useBoardStore = defineStore('board', () => {
     moveColumn,
     deleteColumn,
     addLabel,
+    loadMore,
     upsertTask,
     removeTask,
     upsertColumn,
