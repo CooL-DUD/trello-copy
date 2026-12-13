@@ -42,6 +42,15 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/BoardView.vue'),
         props: true,
         meta: { title: 'Board' },
+        children: [
+          {
+            path: 'tasks/:taskId',
+            name: 'task',
+            component: () => import('@/components/board/TaskModal.vue'),
+            props: true,
+            meta: { title: 'Task' },
+          },
+        ],
       },
       {
         path: 'projects/:projectId/stats',
