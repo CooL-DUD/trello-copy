@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { boardApi } from '@/api/board';
 import type { Comment } from '@/api/types';
 import ErrorState from '@/components/ui/ErrorState.vue';
 import LoadingState from '@/components/ui/LoadingState.vue';
 import { errorMessage, useAsync } from '@/composables/useAsync';
 import { useAuthStore } from '@/stores/auth';
+import { useBoardStore } from '@/stores/board';
 import { useToastStore } from '@/stores/toasts';
 
 const props = defineProps<{ projectId: string; taskId: string; canEdit: boolean }>();
@@ -82,6 +83,15 @@ function applyRemote(comment: Comment, deleted = false) {
       : [...list, comment];
 }
 defineExpose({ applyRemote });
+
+const board = useBoardStore();
+watch(
+  () => board.remoteComment,
+  (change) => {
+    if (change && change.comment.taskId === props.taskId)
+      applyRemote(change.comment, change.deleted);
+  },
+);
 
 const time = (iso: string) => new Date(iso).toLocaleString();
 </script>

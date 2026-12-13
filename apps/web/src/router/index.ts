@@ -67,6 +67,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Project settings' },
       },
       {
+        path: 'my-tasks',
+        name: 'my-tasks',
+        component: () => import('@/views/MyTasksView.vue'),
+        meta: { title: 'My tasks' },
+      },
+      {
         path: 'invitations',
         name: 'invitations',
         component: () => import('@/views/InvitationsView.vue'),

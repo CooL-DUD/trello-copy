@@ -7,6 +7,7 @@ import type { BoardColumn } from '@/api/types';
 import AddTaskForm from '@/components/board/AddTaskForm.vue';
 import BoardFilters from '@/components/board/BoardFilters.vue';
 import ColumnHeader from '@/components/board/ColumnHeader.vue';
+import PresenceBar from '@/components/board/PresenceBar.vue';
 import TaskCard from '@/components/board/TaskCard.vue';
 import { provideBoardContext } from '@/components/board/context';
 import EmptyState from '@/components/ui/EmptyState.vue';
@@ -14,6 +15,7 @@ import ErrorState from '@/components/ui/ErrorState.vue';
 import LoadingState from '@/components/ui/LoadingState.vue';
 import ProjectTabs from '@/components/projects/ProjectTabs.vue';
 import { errorMessage } from '@/composables/useAsync';
+import { useBoardRealtime } from '@/composables/useBoardRealtime';
 import { useProject } from '@/composables/useProject';
 import { useBoardStore } from '@/stores/board';
 import { useToastStore } from '@/stores/toasts';
@@ -26,6 +28,7 @@ const toasts = useToastStore();
 
 provideBoardContext({ projectId, canEdit });
 watch(projectId, (id) => board.load(id), { immediate: true });
+useBoardRealtime(projectId);
 
 // Drag & drop is disabled for viewers and while filters hide part of the tasks.
 const canDrag = computed(() => canEdit.value && !board.hasFilters);
@@ -108,7 +111,10 @@ async function addColumn() {
     <ProjectTabs v-if="project" :project="project" />
 
     <div class="board-toolbar">
-      <BoardFilters />
+      <div class="board-toolbar__row">
+        <BoardFilters />
+        <PresenceBar />
+      </div>
       <p v-if="board.hasFilters && canEdit" class="muted small" role="note">
         Drag & drop is paused while filters are active.
       </p>
