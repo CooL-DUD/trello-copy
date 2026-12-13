@@ -3,6 +3,8 @@
 Real-time project management board (Trello clone) built as a capstone project for the
 **Advanced Web Technologies** course.
 
+[![CI](https://github.com/CooL-DUD/trello-copy/actions/workflows/ci.yml/badge.svg)](https://github.com/CooL-DUD/trello-copy/actions/workflows/ci.yml)
+
 > 🚧 Work in progress — the project is developed stage by stage via pull requests.
 
 ## Features (planned)
