@@ -36,6 +36,28 @@ docker/    Docker helper files (Postgres init scripts)
 docs/      Requirements, architecture, ADRs, testing, API docs
 ```
 
+## Run with Docker
+
+Requirements: Docker with Compose v2. No `.env` file is needed — every variable has a default.
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:8080** and sign in with one of the [demo accounts](#demo-accounts)
+(seeded automatically on start-up; set `SEED_DEMO_DATA=false` to skip).
+
+| Service | Image                              | Notes                                                                       |
+| ------- | ---------------------------------- | --------------------------------------------------------------------------- |
+| `web`   | `nginx-unprivileged` + Vite bundle | port `8080`; serves the SPA, proxies `/api/` and `/socket.io/` (WebSocket) |
+| `api`   | `node:22-alpine`, non-root         | runs `prisma migrate deploy` (+ seed) on start, then `node dist/index.js`  |
+| `db`    | `postgres:16-alpine`               | host port `${POSTGRES_PORT:-5432}`, data in the `db-data` volume           |
+
+Useful overrides (shell env or `.env`): `POSTGRES_PORT` (if 5432 is busy), `WEB_PORT`,
+`JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` (the compose defaults are **dev-only**),
+`DOCKER_CORS_ORIGINS` (browser origin(s) of the stack, default `http://localhost:8080`),
+`SEED_DEMO_DATA`. Stop with `docker compose down` (add `-v` to drop the database volume).
+
 ## Quick start (development)
 
 Requirements: Node.js 22+, npm 10+, Docker.
