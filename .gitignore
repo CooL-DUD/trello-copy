@@ -31,3 +31,6 @@ playwright/.cache/
 
 # prisma generated client
 apps/api/src/generated/
+
+# local agent tooling
+.claude/
