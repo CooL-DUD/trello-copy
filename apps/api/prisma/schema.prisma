@@ -1,0 +1,241 @@
+// Data model for the Trello clone.
+// Conventions: UUID primary keys, snake_case table/column names, timestamps in UTC.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Always stored lower-cased (normalised in the application layer).
+  email        String   @unique @db.VarChar(254)
+  name         String   @db.VarChar(100)
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships         ProjectMember[]
+  refreshTokens       RefreshToken[]
+  invitationsReceived Invitation[]    @relation("InvitationInvitee")
+  invitationsSent     Invitation[]    @relation("InvitationInviter")
+  assignedTasks       Task[]          @relation("TaskAssignee")
+  createdTasks        Task[]          @relation("TaskCreator")
+  comments            Comment[]
+  activities          ActivityLog[]
+
+  @@map("users")
+}
+
+/// Refresh tokens are stored hashed (SHA-256) to support rotation, logout and reuse detection.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  /// All tokens issued from one login share a family; reuse of a rotated token revokes the family.
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  userAgent String?   @map("user_agent") @db.VarChar(255)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @db.VarChar(100)
+  description String    @default("") @db.VarChar(2000)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members     ProjectMember[]
+  invitations Invitation[]
+  columns     Column[]
+  tasks       Task[]
+  labels      Label[]
+  activities  ActivityLog[]
+
+  @@map("projects")
+}
+
+model ProjectMember {
+  projectId String      @map("project_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  role      ProjectRole
+  joinedAt  DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  /// "My projects" lookup.
+  @@index([userId])
+  @@map("project_members")
+}
+
+/// Only one PENDING invitation per (project, invitee) is allowed — enforced by a
+/// partial unique index created in the migration SQL (Prisma cannot express it).
+model Invitation {
+  id          String           @id @default(uuid()) @db.Uuid
+  projectId   String           @map("project_id") @db.Uuid
+  inviteeId   String           @map("invitee_id") @db.Uuid
+  inviterId   String           @map("inviter_id") @db.Uuid
+  role        ProjectRole      @default(MEMBER)
+  status      InvitationStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  respondedAt DateTime?        @map("responded_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitee User    @relation("InvitationInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviter User    @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  /// Invitee inbox: pending invitations of a user.
+  @@index([inviteeId, status])
+  @@index([projectId, status])
+  @@map("invitations")
+}
+
+model Column {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  title     String   @db.VarChar(100)
+  /// 0-based dense ordering inside the board, rewritten in a transaction on reorder.
+  position  Int
+  /// Tasks moved into a "done" column get completedAt set (used by statistics).
+  isDone    Boolean  @default(false) @map("is_done")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId, position])
+  @@map("columns")
+}
+
+model Task {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectId   String       @map("project_id") @db.Uuid
+  columnId    String       @map("column_id") @db.Uuid
+  title       String       @db.VarChar(200)
+  description String       @default("") @db.VarChar(10000)
+  assigneeId  String?      @map("assignee_id") @db.Uuid
+  createdById String       @map("created_by_id") @db.Uuid
+  dueDate     DateTime?    @map("due_date") @db.Timestamptz(3)
+  priority    TaskPriority @default(MEDIUM)
+  /// 0-based dense ordering inside its column.
+  position    Int
+  /// Optimistic locking: incremented on every update; stale writes get 409.
+  version     Int          @default(1)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  column     Column        @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  assignee   User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy  User          @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  labels     TaskLabel[]
+  comments   Comment[]
+  activities ActivityLog[]
+
+  /// Board rendering: tasks of a column in order.
+  @@index([columnId, position])
+  @@index([projectId])
+  /// "My tasks" page.
+  @@index([assigneeId, dueDate])
+  @@map("tasks")
+}
+
+model Label {
+  id        String @id @default(uuid()) @db.Uuid
+  projectId String @map("project_id") @db.Uuid
+  name      String @db.VarChar(50)
+  /// Hex colour, e.g. #22c55e
+  color     String @db.VarChar(7)
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   TaskLabel[]
+
+  @@unique([projectId, name])
+  @@map("labels")
+}
+
+model TaskLabel {
+  taskId  String @map("task_id") @db.Uuid
+  labelId String @map("label_id") @db.Uuid
+
+  task  Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  /// Filter "tasks with label X".
+  @@index([labelId])
+  @@map("task_labels")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String   @db.VarChar(5000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("comments")
+}
+
+/// Append-only audit trail of board changes. `payload` holds a JSON diff / details.
+model ActivityLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  taskId    String?  @map("task_id") @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  action    String   @db.VarChar(50)
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  /// Project feed + "changes since" catch-up after reconnect.
+  @@index([projectId, createdAt])
+  @@map("activity_logs")
+}
