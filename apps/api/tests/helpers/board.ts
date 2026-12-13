@@ -7,6 +7,7 @@ export async function getBoard(agent: Agent, projectId: string) {
     columns: {
       id: string;
       title: string;
+      position: number;
       isDone: boolean;
       tasks: { id: string; title: string; position: number; version: number }[];
     }[];
