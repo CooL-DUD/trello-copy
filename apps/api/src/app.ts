@@ -1,0 +1,65 @@
+import { randomUUID } from 'node:crypto';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { healthRouter } from './modules/health/health.routes.js';
+import { getOpenApiDocument } from './openapi/document.js';
+
+export function createApp(): express.Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  if (env.TRUST_PROXY) app.set('trust proxy', 1);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const incoming = req.headers['x-request-id'];
+        const id = typeof incoming === 'string' && incoming.length <= 64 ? incoming : randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      autoLogging: { ignore: (req) => req.url === '/health' },
+      serializers: {
+        req: (req: { id: string; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGINS,
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  // Health probe at the root (for Docker/orchestrators) and under /api.
+  app.use(healthRouter);
+  app.use('/api', healthRouter);
+
+  // API documentation.
+  app.get('/api/docs/openapi.json', (_req, res) => {
+    res.json(getOpenApiDocument());
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(getOpenApiDocument()));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
