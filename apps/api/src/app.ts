@@ -7,7 +7,9 @@ import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
+import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { getOpenApiDocument } from './openapi/document.js';
 
@@ -47,10 +49,13 @@ export function createApp(): express.Express {
   );
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
+  app.use('/api', csrfProtection(env.CORS_ORIGINS));
 
   // Health probe at the root (for Docker/orchestrators) and under /api.
   app.use(healthRouter);
   app.use('/api', healthRouter);
+
+  app.use('/api/auth', createAuthRouter());
 
   // API documentation.
   app.get('/api/docs/openapi.json', (_req, res) => {

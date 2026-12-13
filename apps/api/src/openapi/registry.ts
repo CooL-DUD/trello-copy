@@ -35,3 +35,14 @@ export const errorResponses = {
 
 export const pickErrors = (...codes: (keyof typeof errorResponses)[]) =>
   Object.fromEntries(codes.map((c) => [c, errorResponses[c]]));
+
+export const cookieAuth = registry.registerComponent('securitySchemes', 'cookieAuth', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: 'access_token',
+});
+
+/** Security requirement for endpoints that need an authenticated user. */
+export const authenticated = [{ [cookieAuth.name]: [] }];
+
+export const jsonContent = <T>(schema: T) => ({ 'application/json': { schema } });
