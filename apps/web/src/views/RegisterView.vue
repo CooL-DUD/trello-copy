@@ -66,9 +66,10 @@ async function submit() {
         <input v-model="form.email" type="email" name="email" autocomplete="email" required />
         <span v-if="fieldErrors.email" class="field__error">{{ fieldErrors.email }}</span>
       </label>
-      <label class="field">
-        <span class="field__label">Password</span>
+      <div class="field">
+        <label class="field__label" for="register-password">Password</label>
         <input
+          id="register-password"
           v-model="form.password"
           type="password"
           name="password"
@@ -79,7 +80,7 @@ async function submit() {
         <span id="password-hint" class="field__hint" :class="{ field__error: passwordHint }">
           {{ passwordHint || fieldErrors.password || '8+ characters, letters and digits' }}
         </span>
-      </label>
+      </div>
       <label class="field">
         <span class="field__label">Confirm password</span>
         <input
