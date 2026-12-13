@@ -22,12 +22,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d db",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audit:ci": "audit-ci --config audit-ci.jsonc"
   },
   "type": "module",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
+    "audit-ci": "^7.1.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-vue": "^10.13.0",

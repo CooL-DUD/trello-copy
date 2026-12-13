@@ -1,0 +1,12 @@
+{
+  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  // Fail CI on any high or critical advisory in the dependency tree.
+  "high": true,
+  "allowlist": [
+    // effect (ReDoS in Schema.TemplateLiteral) — transitive dependency of the Prisma CLI
+    // (@prisma/config pins effect@3.20.0). @prisma/config never uses Schema.TemplateLiteral
+    // and only validates our own prisma.config.ts, so the vulnerable code path is not
+    // reachable. Re-evaluated on every Prisma upgrade; see docs/security.md (A03).
+    "GHSA-7589-6fvf-x4pw",
+  ],
+}
