@@ -175,6 +175,9 @@ model Task {
   @@index([projectId])
   /// "My tasks" page.
   @@index([assigneeId, dueDate])
+  /// Substring search (ILIKE '%q%'), see migration search_trgm_indexes.
+  @@index([title(ops: raw("gin_trgm_ops"))], map: "tasks_title_trgm_idx", type: Gin)
+  @@index([description(ops: raw("gin_trgm_ops"))], map: "tasks_description_trgm_idx", type: Gin)
   @@map("tasks")
 }
 

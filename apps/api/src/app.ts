@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -56,6 +57,8 @@ export function createApp(): express.Express {
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
     }),
   );
+  // gzip responses > 1 KB (a 1500-task board shrinks from ~700 KB to ~60 KB).
+  app.use(compression({ threshold: 1024 }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   app.use('/api', csrfProtection(env.CORS_ORIGINS));

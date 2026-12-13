@@ -8,6 +8,7 @@ import { ProjectIdParams } from '../projects/projects.schemas.js';
 import {
   ActivitySchema,
   BoardQuery,
+  ColumnTasksQuery,
   BoardSchema,
   ColumnParams,
   ColumnSchema,
@@ -22,10 +23,12 @@ import {
   MoveTaskBody,
   TaskDetailSchema,
   TaskParams,
+  TaskSummarySchema,
   UpdateColumnBody,
   UpdateLabelBody,
   UpdateTaskBody,
 } from './board.schemas.js';
+import { getBoardJson, getColumnTasksJson } from './board.query.js';
 import * as boardService from './board.service.js';
 import * as columns from './columns.service.js';
 import * as labels from './labels.service.js';
@@ -51,6 +54,18 @@ registry.registerPath({
   summary: 'Board: ordered columns with task summaries and project labels (Viewer+)',
   request: { params: ProjectIdParams, query: BoardQuery },
   responses: { 200: ok('Board', z.object({ board: BoardSchema })), ...pickErrors(400, 401, 404) },
+});
+registry.registerPath({
+  method: 'get',
+  path: `${P}/columns/{columnId}/tasks`,
+  tags: ['Board'],
+  security,
+  summary: 'Next page of tasks of one column ("show more"), same filters as the board',
+  request: { params: ColumnParams, query: ColumnTasksQuery },
+  responses: {
+    200: ok('Tasks', z.object({ tasks: z.array(TaskSummarySchema) })),
+    ...pickErrors(400, 401, 404),
+  },
 });
 registry.registerPath({
   method: 'get',
@@ -214,9 +229,29 @@ export function createBoardRouter(): Router {
   router.use(requireAuth);
 
   router.get('/board', viewer, validate({ query: BoardQuery }), async (req, res) => {
-    const filters = req.query as unknown as z.infer<typeof BoardQuery>;
-    res.json({ board: await boardService.getBoard(ctx(req).projectId, filters) });
+    const { limit, ...filters } = req.query as unknown as z.infer<typeof BoardQuery>;
+    // The JSON document is produced by PostgreSQL; send it without re-serialising.
+    const board = await getBoardJson(ctx(req).projectId, filters, limit);
+    res.type('application/json').send(`{"board":${board}}`);
   });
+  router.get(
+    '/columns/:columnId/tasks',
+    viewer,
+    validate({ params: ColumnParams, query: ColumnTasksQuery }),
+    async (req, res) => {
+      const { offset, limit, ...filters } = req.query as unknown as z.infer<
+        typeof ColumnTasksQuery
+      >;
+      const tasks = await getColumnTasksJson(
+        ctx(req).projectId,
+        param(req, 'columnId'),
+        filters,
+        offset,
+        limit,
+      );
+      res.type('application/json').send(`{"tasks":${tasks}}`);
+    },
+  );
   router.get('/activity', viewer, async (req, res) => {
     res.json({ activity: await boardService.getActivity(ctx(req).projectId) });
   });
