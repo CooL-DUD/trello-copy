@@ -48,7 +48,7 @@ ORM objects with relations, mapping to DTOs and `JSON.stringify` of a **708 KB**
    column plus `taskCount`; the UI shows "Show N more" which calls
    `GET /columns/:columnId/tasks?offset=…` with the same filters. Uses the existing
    `(column_id, position)` index and `row_number() OVER (PARTITION BY column_id)`.
-3. **gzip compression** (`compression` middleware, threshold 1 KB): full board 311 KB → 22 KB on
+3. **gzip compression** (`compression` middleware, threshold 1 KB): default board 311 KB → 22 KB on
    the wire.
 4. **Trigram GIN indexes** (`pg_trgm`) on `tasks.title` and `tasks.description` for
    `ILIKE '%q%'` search (migration `search_trgm_indexes`; declared in `schema.prisma`, so there
@@ -67,7 +67,7 @@ ORM objects with relations, mapping to DTOs and `JSON.stringify` of a **708 KB**
 | Board search `q=payment`       |        255.0 |                               101.0 |                             68.5 |
 | My tasks (page 2)              |        172.8 |                                70.0 |                             49.8 |
 | Throughput, requests/s         |          117 |                                 272 |                              417 |
-| Board response size            | 708 KB (raw) |                         gzip (≈ 50 KB) |       311 KB raw / **22 KB gzip** |
+| Board response size            | 708 KB (raw) |                 778 KB raw / 51 KB gzip |       311 KB raw / **22 KB gzip** |
 | Failed requests                |           0% |                                  0% |                               0% |
 
 **Interpretation.** Moving JSON assembly into PostgreSQL and compressing the response cut board
