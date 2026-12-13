@@ -182,6 +182,15 @@ async function addColumn() {
               <TaskCard :task="task" :project-id="projectId" />
             </div>
           </VueDraggable>
+          <button
+            v-if="(column.taskCount ?? 0) > column.tasks.length"
+            type="button"
+            class="btn btn--secondary btn--sm"
+            @click="board.loadMore(column.id).catch(reportError)"
+          >
+            Show {{ Math.min(100, (column.taskCount ?? 0) - column.tasks.length) }} more of
+            {{ column.taskCount }}
+          </button>
           <p v-if="column.tasks.length === 0" class="column__empty muted small">
             {{ board.hasFilters ? 'No matching tasks' : 'No tasks yet' }}
           </p>

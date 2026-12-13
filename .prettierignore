@@ -7,3 +7,4 @@ test-results
 *.md
 apps/api/src/generated
 .claude
+perf/results

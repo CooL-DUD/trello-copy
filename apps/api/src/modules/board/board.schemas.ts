@@ -142,7 +142,12 @@ export const LabelSchema = z
 
 export const BoardSchema = z
   .object({
-    columns: z.array(ColumnSchema.extend({ tasks: z.array(TaskSummarySchema) })),
+    columns: z.array(
+      ColumnSchema.extend({
+        taskCount: z.number().int().openapi({ description: 'Matching tasks in the column' }),
+        tasks: z.array(TaskSummarySchema),
+      }),
+    ),
     labels: z.array(LabelSchema),
   })
   .openapi('Board');
@@ -181,7 +186,19 @@ export const BoardQuery = z
       .optional()
       .transform((v) => v === 'true')
       .openapi({ description: 'Only overdue open tasks when "true"' }),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(500)
+      .default(100)
+      .openapi({ description: 'Max tasks returned per column (see `taskCount`)' }),
   })
   .openapi('BoardFilters');
+
+export const ColumnTasksQuery = BoardQuery.omit({ limit: true }).extend({
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});
 
 export type BoardFilters = z.infer<typeof BoardQuery>;
