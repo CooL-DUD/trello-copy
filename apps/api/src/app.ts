@@ -11,11 +11,14 @@ import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createBoardRouter } from './modules/board/board.routes.js';
+import { createCommentsRouter } from './modules/comments/comments.routes.js';
 import {
   createMyInvitationsRouter,
   createProjectInvitationsRouter,
 } from './modules/invitations/invitations.routes.js';
+import { createMyTasksRouter } from './modules/my/my-tasks.routes.js';
 import { createProjectsRouter } from './modules/projects/projects.routes.js';
+import { createStatsRouter } from './modules/stats/stats.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { getOpenApiDocument } from './openapi/document.js';
 
@@ -63,9 +66,12 @@ export function createApp(): express.Express {
 
   app.use('/api/auth', createAuthRouter());
   app.use('/api/projects/:projectId/invitations', createProjectInvitationsRouter());
+  app.use('/api/projects/:projectId/tasks/:taskId/comments', createCommentsRouter());
   app.use('/api/projects/:projectId', createBoardRouter());
+  app.use('/api/projects/:projectId', createStatsRouter());
   app.use('/api/projects', createProjectsRouter());
   app.use('/api/invitations', createMyInvitationsRouter());
+  app.use('/api/me', createMyTasksRouter());
 
   // API documentation.
   app.get('/api/docs/openapi.json', (_req, res) => {
