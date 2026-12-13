@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const title = 'Trello Copy';
+import { RouterView } from 'vue-router';
+import ToastHost from '@/components/ui/ToastHost.vue';
 </script>
 
 <template>
-  <main>
-    <h1>{{ title }}</h1>
-  </main>
+  <RouterView />
+  <ToastHost />
 </template>
