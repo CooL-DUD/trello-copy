@@ -153,7 +153,7 @@ export function createProjectsRouter(): Router {
     '/:projectId',
     requireProjectRole('OWNER', { allowArchived: true }),
     async (req, res) => {
-      await service.deleteProject(currentMembership(req).projectId);
+      await service.deleteProject(currentMembership(req).projectId, currentUserId(req));
       res.status(204).end();
     },
   );

@@ -11,3 +11,4 @@ context, considered options, decision, consequences.
 | 0004 | [JWT in httpOnly cookies vs localStorage](0004-jwt-in-httponly-cookies.md) | Accepted |
 | 0005 | [CSRF: SameSite + Origin check](0005-csrf-samesite-origin-check.md) | Accepted |
 | 0006 | [Project-scoped authorization](0006-project-scoped-authorization.md) | Accepted |
+| 0007 | [WebSocket (Socket.IO) vs SSE vs polling](0007-websocket-socketio-over-sse-polling.md) | Accepted |
