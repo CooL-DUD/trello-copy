@@ -1,3 +1,4 @@
+import { safeLine } from '../../lib/sanitize.js';
 import { z } from '../../lib/zod.js';
 
 export const EmailSchema = z
@@ -15,12 +16,7 @@ export const PasswordSchema = z
   .regex(/\d/, 'Password must contain a digit')
   .openapi({ example: 'Demo1234!' });
 
-export const NameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Name is required')
-  .max(100)
-  .openapi({ example: 'Olivia Owner' });
+export const NameSchema = safeLine(100).openapi({ example: 'Olivia Owner' });
 
 export const RegisterBody = z
   .object({ email: EmailSchema, name: NameSchema, password: PasswordSchema })

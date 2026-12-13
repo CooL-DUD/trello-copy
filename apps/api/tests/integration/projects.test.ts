@@ -35,6 +35,16 @@ describe('projects', () => {
     expect(membership.role).toBe('OWNER');
   });
 
+  it('strips HTML from project name and description (XSS)', async () => {
+    const { agent } = await signUp(app);
+    const res = await agent
+      .post('/api/projects')
+      .send({ name: '<img src=x onerror=alert(1)>Safe', description: '<script>steal()</script>ok' })
+      .expect(201);
+    expect(res.body.project.name).toBe('Safe');
+    expect(res.body.project.description).toBe('ok');
+  });
+
   it('rejects invalid project data', async () => {
     const { agent } = await signUp(app);
     const res = await agent.post('/api/projects').send({ name: '' }).expect(400);

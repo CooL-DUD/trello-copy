@@ -22,7 +22,12 @@ export const safeLine = (max: number, min = 1) =>
   z
     .string()
     .transform((v) => sanitizeText(v).replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(min, min > 0 ? 'Must not be empty' : undefined).max(max));
+    .pipe(
+      z
+        .string()
+        .min(min, min > 0 ? 'Must not be empty' : undefined)
+        .max(max),
+    );
 
 /** Sanitised multi-line text (line breaks kept). */
 export const safeText = (max: number) =>
