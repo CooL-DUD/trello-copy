@@ -10,6 +10,7 @@ import { logger } from './lib/logger.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createBoardRouter } from './modules/board/board.routes.js';
 import {
   createMyInvitationsRouter,
   createProjectInvitationsRouter,
@@ -62,6 +63,7 @@ export function createApp(): express.Express {
 
   app.use('/api/auth', createAuthRouter());
   app.use('/api/projects/:projectId/invitations', createProjectInvitationsRouter());
+  app.use('/api/projects/:projectId', createBoardRouter());
   app.use('/api/projects', createProjectsRouter());
   app.use('/api/invitations', createMyInvitationsRouter());
 
