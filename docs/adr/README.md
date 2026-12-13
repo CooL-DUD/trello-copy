@@ -10,3 +10,4 @@ context, considered options, decision, consequences.
 | 0003 | [Dense integer positions for ordering](0003-dense-integer-positions.md) | Accepted |
 | 0004 | [JWT in httpOnly cookies vs localStorage](0004-jwt-in-httponly-cookies.md) | Accepted |
 | 0005 | [CSRF: SameSite + Origin check](0005-csrf-samesite-origin-check.md) | Accepted |
+| 0006 | [Project-scoped authorization](0006-project-scoped-authorization.md) | Accepted |
