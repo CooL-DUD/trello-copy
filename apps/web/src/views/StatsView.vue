@@ -44,16 +44,19 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekd
     <div v-else-if="stats" class="stats">
       <div class="kpis">
         <div class="kpi card">
-          <span class="kpi__value">{{ stats.totals.total }}</span
-          ><span class="kpi__label">Total tasks</span>
+          <span class="kpi__value">{{ stats.totals.total }}</span><span class="kpi__label"
+            >Total tasks</span
+          >
         </div>
         <div class="kpi card">
-          <span class="kpi__value">{{ stats.totals.open }}</span
-          ><span class="kpi__label">Open</span>
+          <span class="kpi__value">{{ stats.totals.open }}</span><span class="kpi__label"
+            >Open</span
+          >
         </div>
         <div class="kpi card kpi--danger">
-          <span class="kpi__value">{{ stats.totals.overdue }}</span
-          ><span class="kpi__label">Overdue</span>
+          <span class="kpi__value">{{ stats.totals.overdue }}</span><span class="kpi__label"
+            >Overdue</span
+          >
         </div>
         <div class="kpi card kpi--success">
           <span class="kpi__value">{{ stats.totals.completedLastWeek }}</span><span
