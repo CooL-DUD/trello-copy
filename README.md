@@ -44,6 +44,8 @@ Requirements: Node.js 22+, npm 10+, Docker.
 cp .env.example .env        # adjust if port 5432 is busy
 npm install
 npm run db:up               # starts PostgreSQL 16 in Docker
+npm run db:migrate -w @trello/api   # apply migrations
+npm run db:seed -w @trello/api      # demo data
 npm run dev:api             # http://localhost:3000
 npm run dev:web             # http://localhost:5173
 ```
@@ -57,6 +59,17 @@ npm run dev:web             # http://localhost:5173
 | `npm run typecheck`    | TypeScript checks in all workspaces    |
 | `npm test`             | Unit / integration tests in workspaces |
 | `npm run build`        | Production build of all workspaces     |
+
+## Demo accounts
+
+Created by `npm run db:seed -w @trello/api`. Password for all accounts: **`Demo1234!`**
+
+| Email               | Role in "Website Redesign"               |
+| ------------------- | ---------------------------------------- |
+| `owner@demo.dev`    | Owner                                    |
+| `member@demo.dev`   | Member                                   |
+| `viewer@demo.dev`   | Viewer                                   |
+| `outsider@demo.dev` | not a member — has a pending invitation |
 
 ## License
 
